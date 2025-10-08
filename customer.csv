@@ -1,0 +1,18 @@
+BookingID.CustomerName,ServiceType,StartDate,EndDate
+R001,John Doe,Sedan,2025-08-01,2025-08-05
+R002,Jane Smith,Suv,2025-08-02,2025-08-06
+R003,Max Verstappen,Coupe,2025-08-03,2025-08-07
+R004,Oscar Piastri,Sport,2025-08-10,2025-08-11
+R005,Lando Norris,Sedan,2025-08-12,2025-08-15
+R006,Lewis Hamilton,Van,2025-08-17,2025-08-20
+R007,Charles Leclerc,Coupe,2025-08-20,2025-08-22
+R008,George Russell,Suv,2025-08-25,2025-08-31
+R009,Alex Albon,Sport,2025-08-30,2025-09-03
+R010,Ayrton Senna,Van,2025-09-02,2025-09-07
+R011,Alain Prost,Hatchback,2025-09-05,2025-09-10
+R012,Sebastian Vettel,Sedan,2025-09-11,2025-09-13
+R013,Daniel Ricciardo,Hatchback,2025-09-15,2025-09-20
+R014,Michael Schumacher,Sport,2025-09-17,2025-09-24
+R015,Fernando Alonso,Coupe,2025-09-23,2025-09-27
+R017,Isack Hadjar,Van,2025-10-02,2025-10-09
+R016,Nigel Mansell,Suv,2025-09-25,2025-10-01
