@@ -1,4 +1,4 @@
-BookingID.CustomerName,ServiceType,StartDate,EndDate
+BookingID,CustomerName,ServiceType,StartDate,EndDate
 R001,John Doe,Sedan,2025-08-01,2025-08-05
 R002,Jane Smith,Suv,2025-08-02,2025-08-06
 R003,Max Verstappen,Coupe,2025-08-03,2025-08-07
@@ -16,3 +16,4 @@ R014,Michael Schumacher,Sport,2025-09-17,2025-09-24
 R015,Fernando Alonso,Coupe,2025-09-23,2025-09-27
 R017,Isack Hadjar,Van,2025-10-02,2025-10-09
 R016,Nigel Mansell,Suv,2025-09-25,2025-10-01
+
