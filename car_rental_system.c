@@ -1,6 +1,8 @@
 ﻿#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <ctype.h>
+#include <time.h>
 
 #define FILE_NAME "customer.csv"
 #define Max_Booking 200
@@ -19,12 +21,110 @@ typedef struct
 BOOK Bookings[Max_Booking];
 int bookingCount = 0;
 
-void trim_newline(char *str){
-    char *p = strchr(str, '\n');
-    if (p){
-        *p = '\0';
+void trim_newline(char *s){
+    if (!s) return;
+    size_t n = strlen(s);
+    while (n && (s[n-1]=='\n' || s[n-1]=='\r' || s[n-1]==' ' || s[n-1]=='\t')){
+        s[--n] = '\0';
     }
 }
+
+int contains_icase(const char *haystack, const char *needle){
+    if (!haystack || !needle || !*needle) return 0;
+    for (const char *p = haystack; *p; ++p){
+        const char *h = p;
+        const char *n = needle;
+        while (*h && *n &&
+               tolower((unsigned char)*h) == tolower((unsigned char)*n)){
+            ++h; ++n;
+        }
+        if (!*n) return 1; 
+    }
+    return 0;
+}
+
+int isLeapYear(int y){ return (y%4==0 && y%100!=0) || (y%400==0); }
+
+int daysInMonth(int y,int m){
+    int md[] = {0,31,28,31,30,31,30,31,31,30,31,30,31};
+    if (m==2 && isLeapYear(y)) return 29;
+    return md[m];
+}
+
+int isValidDate(int y, int m, int d){
+    if (y < 1900 || m < 1 || m > 12 || d < 1) return 0;
+    return d <= daysInMonth(y, m);
+}
+
+int splitDate(char date[], int *y, int *m, int *d){
+    if (sscanf(date, "%d-%d-%d", y, m, d) != 3) return 0;
+    return isValidDate(*y, *m, *d);
+}
+
+int parseExactYMD(const char *s, int *y, int *m, int *d){
+    if (!s) return 0;
+    if (strlen(s) != 10) return 0;
+    if (s[4] != '-' || s[7] != '-') return 0;
+    for (int i=0;i<10;i++){
+        if (i==4 || i==7) continue;
+        if (s[i]<'0' || s[i]>'9') return 0;
+    }
+    *y = (s[0]-'0')*1000 + (s[1]-'0')*100 + (s[2]-'0')*10 + (s[3]-'0');
+    *m = (s[5]-'0')*10   + (s[6]-'0');
+    *d = (s[8]-'0')*10   + (s[9]-'0');
+    return isValidDate(*y,*m,*d);
+}
+
+void getToday(int *y, int *m, int *d){
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    *y = t->tm_year + 1900;
+    *m = t->tm_mon + 1;
+    *d = t->tm_mday;
+}
+
+long daysSince1900(int y,int m,int d){
+    long days = 0;
+    for (int yr = 1900; yr < y; ++yr) days += isLeapYear(yr) ? 366 : 365;
+    for (int mo = 1; mo < m; ++mo)    days += daysInMonth(y, mo);
+    days += d;
+    return days;
+}
+
+int isStartDateValid(char startDate[]){
+    int ys,ms,ds;
+    int yt,mt,dt;
+
+    if (!parseExactYMD(startDate, &ys, &ms, &ds)){
+        printf(" รูปแบบวันที่ต้องเป็น YYYY-MM-DD\n");
+        return 0;
+    }
+    getToday(&yt,&mt,&dt);
+
+    long startDays = daysSince1900(ys,ms,ds);
+    long todayDays = daysSince1900(yt,mt,dt);
+    long limitDays = todayDays + 90;
+
+    if (startDays < todayDays){
+        printf(" ห้ามเลือกวันย้อนหลัง!\n");
+        return 0;
+    }
+    if (startDays > limitDays){
+        printf(" จองล่วงหน้าได้ไม่เกิน 90 วัน!\n");
+        return 0;
+    }
+    return 1;
+}
+
+int isEndAfterStart(char startDate[], char endDate[]){
+    int ys, ms, ds, ye, me, de;
+    if (!splitDate(startDate, &ys, &ms, &ds)) return 0;
+    if (!splitDate(endDate,   &ye, &me, &de)) return 0;
+    long s = daysSince1900(ys,ms,ds);
+    long e = daysSince1900(ye,me,de);
+    return e >= s;
+}
+
 
 void loadBooking(){
     FILE *fp = fopen(FILE_NAME, "r");
@@ -71,7 +171,7 @@ void saveBookings(){
         return;
     }
 
-    fprintf(fp, "BookingID.CustomerName,ServiceType,StartDate,EndDate\n");
+    fprintf(fp, "BookingID,CustomerName,ServiceType,StartDate,EndDate\n");
 
     for (int i = 0; i < bookingCount; i++){
         fprintf(fp, "%s,%s,%s,%s,%s\n",
@@ -124,13 +224,29 @@ void addBooking(){
     fgets(newBooking.ServiceType, sizeof(newBooking.ServiceType), stdin);
     trim_newline(newBooking.ServiceType);
 
-    printf("ใส่วันที่เริ่มจอง(YYYY-MM-DD): ");
-    fgets(newBooking.StartDate, sizeof(newBooking.StartDate), stdin);
-    trim_newline(newBooking.StartDate);
+    while (1) {
+        printf("ใส่วันที่เริ่มจอง(YYYY-MM-DD): ");
+        fgets(newBooking.StartDate, sizeof(newBooking.StartDate), stdin);
+        trim_newline(newBooking.StartDate);
 
-    printf("ใส่วันที่สิ้นสุด(YYYY-MM-DD): ");
-    fgets(newBooking.EndDate, sizeof(newBooking.EndDate), stdin);
-    trim_newline(newBooking.EndDate);
+        if (!isStartDateValid(newBooking.StartDate)) {
+            printf(" วันที่ไม่ถูกต้อง\n");
+            continue;
+        }
+        break;
+    }
+    
+    while (1) {
+        printf("ใส่วันที่สิ้นสุด(YYYY-MM-DD): ");
+        fgets(newBooking.EndDate, sizeof(newBooking.EndDate), stdin);
+        trim_newline(newBooking.EndDate);
+
+        if (!isEndAfterStart(newBooking.StartDate, newBooking.EndDate)) {
+            printf(" วันที่ไม่ถูกต้อง\n");
+            continue;
+        }
+        break;
+    }
 
     Bookings[bookingCount] = newBooking;
     bookingCount++;
@@ -160,7 +276,7 @@ void searchBooking(){
 
     for (int i=0; i < bookingCount; i++){
         if ((choice == 1 && strcmp(Bookings[i].BookingID, keyword) == 0) ||
-            (choice == 2 && strstr(Bookings[i].CustomerName, keyword) !=NULL)){
+            (choice == 2 && contains_icase(Bookings[i].CustomerName, keyword) > 0)){
             printf("%-15s %-20s %-15s %-15s %-15s\n",
             Bookings[i].BookingID,
             Bookings[i].CustomerName,
@@ -208,15 +324,33 @@ void updateBooking(){
         trim_newline(temp);
         if (strlen(temp)>0) strcpy(Bookings[foundindex].ServiceType, temp);
 
-        printf("วันที่เริ่มเริ่มจอง (%s): ", Bookings[foundindex].StartDate);
+         printf("วันที่เริ่มจอง (%s): ", Bookings[foundindex].StartDate);
         fgets(temp, sizeof(temp), stdin);
         trim_newline(temp);
-        if (strlen(temp)>0) strcpy(Bookings[foundindex].StartDate, temp);
+        if (strlen(temp)>0) {
+            while (!isStartDateValid(temp)) {
+                printf(" วันที่เริ่มจองไม่ถูกต้อง\n");
+                printf("กรอกใหม่ (YYYY-MM-DD): ");
+                fgets(temp, sizeof(temp), stdin);
+                trim_newline(temp);
+                if (strlen(temp)==0) break;
+            }
+            if (strlen(temp)>0) strcpy(Bookings[foundindex].StartDate, temp);
+        }
 
         printf("วันที่สิ้นสุดการจอง (%s): ", Bookings[foundindex].EndDate);
         fgets(temp, sizeof(temp), stdin);
         trim_newline(temp);
-        if (strlen(temp)>0) strcpy(Bookings[foundindex].EndDate, temp);
+        if (strlen(temp)>0) {
+            while (!isEndAfterStart(Bookings[foundindex].StartDate, temp)) {
+                printf(" วันที่สิ้นสุดต้องมากกว่าหรือเท่ากับวันเริ่มจอง\n");
+                printf("กรอกใหม่ (YYYY-MM-DD): ");
+                fgets(temp, sizeof(temp), stdin);
+                trim_newline(temp);
+                if (strlen(temp)==0) break; 
+            }
+            if (strlen(temp)>0) strcpy(Bookings[foundindex].EndDate, temp);
+        }
 
         printf("อัปเดตสำเร็จ\n");
     }else{
@@ -294,7 +428,7 @@ int main(){
                 break;
             case 6:
                 saveBookings();
-                printf("กำลังออกจากระบบ\n");
+                printf("กำลังออกจากระบบ...\n");
                 break;
             default:
                 printf("ไม่ถูกต้องเลือกใหม่อีกครั้ง\n");
