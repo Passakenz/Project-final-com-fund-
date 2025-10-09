@@ -396,7 +396,7 @@ void DisplayMenu(){
     printf("3. ค้นหาข้อมูลการจอง (Search)\n");
     printf("4. อัปเดตข้อมูลการจอง (Update)\n");
     printf("5. ลบข้อมูลการจอง (Delete)\n");
-    printf("6. บันทึกข้อมูลและออกจากระบบ (Save & Exit)\n"); 
+    printf("0. บันทึกข้อมูลและออกจากระบบ (Save & Exit)\n"); 
     printf("===================================================\n");
     printf("เลือกเมนู(1-6): ");
 }
@@ -426,7 +426,7 @@ int main(){
             case 5:
                 deleteBooking();
                 break;
-            case 6:
+            case 0:
                 saveBookings();
                 printf("กำลังออกจากระบบ...\n");
                 break;
